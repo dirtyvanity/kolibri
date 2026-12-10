@@ -19,6 +19,7 @@ from kolibri.core.logger.tasks import log_exports_cleanup
 from kolibri.core.tasks.management.base import AsyncCommand
 from kolibri.core.tasks.utils import get_current_job
 from kolibri.utils.time_utils import local_now
+from kolibri.utils.uuids import uuid_arg
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +63,7 @@ class Command(AsyncCommand):
         parser.add_argument(
             "--facility",
             action="store",
-            type=str,
+            type=uuid_arg,
             help="Facility id to export log data from",
         )
         parser.add_argument(
