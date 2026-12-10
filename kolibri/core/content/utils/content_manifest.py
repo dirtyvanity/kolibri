@@ -86,10 +86,26 @@ class ContentManifest:
         Raises `ContentManifestParseError` if the dict has an incorrect schema.
         """
 
-        if validate:
-            self._validate_manifest_data(manifest_data)
+        if not isinstance(manifest_data, dict):
+            raise ContentManifestParseError(
+                f"expected a JSON object, got {type(manifest_data).__name__}"
+            )
 
         channels_list = manifest_data.get("channels", [])
+
+        if not isinstance(channels_list, list):
+            raise ContentManifestParseError(
+                f"'channels' must be a list, got {type(channels_list).__name__}"
+            )
+
+        for channel_data in channels_list:
+            if not isinstance(channel_data, dict):
+                raise ContentManifestParseError(
+                    f"each entry in 'channels' must be an object, got {type(channel_data).__name__}"
+                )
+
+        if validate:
+            self._validate_manifest_data(manifest_data)
 
         for channel_data in channels_list:
             channel_id = channel_data.get("id", None)

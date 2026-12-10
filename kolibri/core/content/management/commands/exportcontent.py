@@ -1,7 +1,11 @@
 import logging
+import os
 
 from django.core.management.base import CommandError
 
+from kolibri.core.content.models import ChannelMetadata
+from kolibri.core.content.utils.content_manifest import ContentManifest
+from kolibri.core.content.utils.content_manifest import ContentManifestParseError
 from kolibri.core.content.utils.resource_export import DiskChannelResourceExportManager
 from kolibri.core.tasks.management.base import AsyncCommand
 from kolibri.utils.uuids import uuid_arg
@@ -70,6 +74,17 @@ class Command(AsyncCommand):
         node_ids = options["node_ids"]
         exclude_node_ids = options["exclude_node_ids"]
         manifest_only = options["manifest_only"]
+
+        if not ChannelMetadata.objects.filter(id=channel_id).exists():
+            raise CommandError(f"No channel found with id {channel_id}")
+
+        # The export adds to an existing manifest.json at the destination, so
+        # check that it can be read before copying any files.
+        manifest_path = os.path.join(destination, "content", "manifest.json")
+        try:
+            ContentManifest().read(manifest_path)
+        except ContentManifestParseError as e:
+            raise CommandError(f"Invalid manifest file {manifest_path}: {e}") from e
 
         manager = DiskChannelResourceExportManager(
             channel_id,

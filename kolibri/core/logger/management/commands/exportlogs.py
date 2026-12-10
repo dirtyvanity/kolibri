@@ -92,7 +92,12 @@ class Command(AsyncCommand):
 
     def get_facility(self, options):
         if options["facility"]:
-            default_facility = Facility.objects.get(pk=options["facility"])
+            try:
+                default_facility = Facility.objects.get(pk=options["facility"])
+            except Facility.DoesNotExist as e:
+                raise CommandError(
+                    "No facility found with id {}".format(options["facility"])
+                ) from e
         else:
             default_facility = Facility.get_default_facility()
 
@@ -101,8 +106,17 @@ class Command(AsyncCommand):
     def validate_date(self, date_str):
         try:
             return bool(parser.parse(date_str))
-        except ValueError:
+        except (ValueError, OverflowError):
             return False
+
+    def check_required_options(self, options):
+        if options["use_storage"] and options["output_file"]:
+            raise CommandError(
+                "You must provide either a storage path or a local file path"
+            )
+        for name in ("start_date", "end_date"):
+            if options[name] is None:
+                raise CommandError(f"--{name} is required")
 
     def handle_async(self, *args, **options):
         # set language for the translation of the messages
@@ -117,10 +131,7 @@ class Command(AsyncCommand):
         use_storage = options["use_storage"]
         output_file = options["output_file"]
 
-        if use_storage and output_file:
-            raise CommandError(
-                "You must provide either a storage path or a local file path"
-            )
+        self.check_required_options(options)
 
         facility = self.get_facility(options)
         if not facility:

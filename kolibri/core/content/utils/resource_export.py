@@ -14,6 +14,10 @@ from kolibri.utils import file_transfer as transfer
 logger = logging.getLogger(__name__)
 
 
+class ChannelDatabaseNotFoundError(FileNotFoundError):
+    pass
+
+
 class DiskChannelResourceExportManager(JobProgressMixin):
     """
     Manager for exporting channel database and content files to disk.
@@ -88,8 +92,11 @@ class DiskChannelResourceExportManager(JobProgressMixin):
         # Calculate channel database size
         if self.export_channel_database:
             channel_db_path = paths.get_content_database_file_path(self.channel_id)
-            if os.path.exists(channel_db_path):
-                self.channel_db_size = os.path.getsize(channel_db_path)
+            if not os.path.exists(channel_db_path):
+                raise ChannelDatabaseNotFoundError(
+                    f"No channel database found for channel id {self.channel_id}"
+                )
+            self.channel_db_size = os.path.getsize(channel_db_path)
 
         # Calculate content files size
         if self.export_content:

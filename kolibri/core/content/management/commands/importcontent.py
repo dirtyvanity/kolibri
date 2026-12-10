@@ -1,9 +1,11 @@
 import argparse
+import os
 
 from django.core.management.base import BaseCommand
 from django.core.management.base import CommandError
 
 from kolibri.core.content.models import ChannelMetadata
+from kolibri.core.content.utils.content_manifest import ContentManifestParseError
 from kolibri.core.content.utils.resource_import import DiskChannelResourceImportManager
 from kolibri.core.content.utils.resource_import import DiskChannelUpdateManager
 from kolibri.core.content.utils.resource_import import (
@@ -299,48 +301,56 @@ class Command(BaseCommand):
                 "Must import a channel with importchannel before importing content."
             ) from e
 
-        if options["command"] == "network":
-            manager = self.download_content(
-                options["channel_id"],
-                manifest_file=options["manifest"],
-                node_ids=options["node_ids"],
-                exclude_node_ids=options["exclude_node_ids"],
-                baseurl=options["baseurl"],
-                peer_id=options["peer_id"],
-                renderable_only=options["renderable_only"],
-                all_thumbnails=options["all_thumbnails"],
-                import_updates=options["import_updates"],
-                fail_on_error=options["fail_on_error"],
-                timeout=options["timeout"],
-                content_dir=options["content_dir"],
-            )
-        elif options["command"] == "disk":
-            if not options["directory"] and not options["manifest"]:
-                raise CommandError(
-                    "Either a directory or a manifest file must be provided."
+        try:
+            if options["command"] == "network":
+                manager = self.download_content(
+                    options["channel_id"],
+                    manifest_file=options["manifest"],
+                    node_ids=options["node_ids"],
+                    exclude_node_ids=options["exclude_node_ids"],
+                    baseurl=options["baseurl"],
+                    peer_id=options["peer_id"],
+                    renderable_only=options["renderable_only"],
+                    all_thumbnails=options["all_thumbnails"],
+                    import_updates=options["import_updates"],
+                    fail_on_error=options["fail_on_error"],
+                    timeout=options["timeout"],
+                    content_dir=options["content_dir"],
                 )
+            elif options["command"] == "disk":
+                if not options["directory"] and not options["manifest"]:
+                    raise CommandError(
+                        "Either a directory or a manifest file must be provided."
+                    )
 
-            manager = self.copy_content(
-                options["channel_id"],
-                options["directory"],
-                manifest_file=options["manifest"],
-                detect_manifest=options["detect_manifest"],
-                drive_id=options["drive_id"],
-                node_ids=options["node_ids"],
-                exclude_node_ids=options["exclude_node_ids"],
-                renderable_only=options["renderable_only"],
-                all_thumbnails=options["all_thumbnails"],
-                import_updates=options["import_updates"],
-                fail_on_error=options["fail_on_error"],
-                content_dir=options["content_dir"],
-            )
-        else:
-            self._parser.print_help()
-            raise CommandError(
-                "Please give a valid subcommand. You gave: {}".format(
-                    options["command"]
+                manager = self.copy_content(
+                    options["channel_id"],
+                    options["directory"],
+                    manifest_file=options["manifest"],
+                    detect_manifest=options["detect_manifest"],
+                    drive_id=options["drive_id"],
+                    node_ids=options["node_ids"],
+                    exclude_node_ids=options["exclude_node_ids"],
+                    renderable_only=options["renderable_only"],
+                    all_thumbnails=options["all_thumbnails"],
+                    import_updates=options["import_updates"],
+                    fail_on_error=options["fail_on_error"],
+                    content_dir=options["content_dir"],
                 )
+            else:
+                self._parser.print_help()
+                raise CommandError(
+                    "Please give a valid subcommand. You gave: {}".format(
+                        options["command"]
+                    )
+                )
+        except ContentManifestParseError as e:
+            manifest = options["manifest"]
+            manifest_name = getattr(manifest, "name", manifest) or os.path.join(
+                options.get("directory") or "", "content", "manifest.json"
             )
+            raise CommandError(f"Invalid manifest file {manifest_name}: {e}") from e
+
         try:
             manager.run()
         except Exception as e:

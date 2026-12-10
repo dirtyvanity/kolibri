@@ -1,5 +1,8 @@
 import logging
 
+from django.core.management.base import CommandError
+
+from kolibri.core.content.models import ChannelMetadata
 from kolibri.core.content.utils.content_delete import delete_content
 from kolibri.core.tasks.management.base import AsyncCommand
 from kolibri.utils.uuids import uuid_arg
@@ -73,6 +76,8 @@ class Command(AsyncCommand):
 
     def handle_async(self, *args, **options):
         channel_id = options["channel_id"]
+        if not ChannelMetadata.objects.filter(id=channel_id).exists():
+            raise CommandError(f"No channel found with id {channel_id}")
         node_ids = options["node_ids"]
         exclude_node_ids = options["exclude_node_ids"]
         force_delete = options["force_delete"]

@@ -3,8 +3,10 @@ import sqlite3
 from argparse import SUPPRESS
 
 from django.core.management.base import BaseCommand
+from django.core.management.base import CommandError
 from django.db import DatabaseError
 
+from kolibri.core.content.errors import SchemaNotFoundError
 from kolibri.core.content.models import ChannelMetadata
 from kolibri.core.content.utils.paths import get_all_content_dir_paths
 
@@ -117,6 +119,10 @@ class Command(BaseCommand):
         except sqlite3.DatabaseError:
             # problem with the database on disk; it can't be considered newer
             return False
+        except SchemaNotFoundError as e:
+            raise CommandError(
+                f"Channel database {disk_path} does not match any known schema"
+            ) from e
         except ChannelMetadata.DoesNotExist:
             # we don't have the channel in our primary database, so it's newer by default
             return True

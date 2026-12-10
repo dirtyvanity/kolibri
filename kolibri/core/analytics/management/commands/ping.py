@@ -42,9 +42,18 @@ class Command(BaseCommand):
             help="Only try to ping once, then exit",
         )
 
+    def _minutes(self, options, name, default):
+        value = options.get(name) or default
+        try:
+            return float(value)
+        except ValueError as e:
+            raise CommandError(
+                f"--{name} must be a number of minutes, got '{value}'"
+            ) from e
+
     def handle(self, *args, **options):
-        interval = float(options.get("interval") or DEFAULT_PING_INTERVAL)
-        checkrate = float(options.get("checkrate") or DEFAULT_PING_CHECKRATE)
+        interval = self._minutes(options, "interval", DEFAULT_PING_INTERVAL)
+        checkrate = self._minutes(options, "checkrate", DEFAULT_PING_CHECKRATE)
         server = options.get("server") or DEFAULT_SERVER_URL
         once = options.get("once") or False
 
