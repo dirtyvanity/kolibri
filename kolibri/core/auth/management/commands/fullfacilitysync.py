@@ -13,7 +13,7 @@ from requests.exceptions import ConnectionError
 
 from kolibri.core.auth.constants.morango_sync import PROFILE_FACILITY_DATA
 from kolibri.core.auth.constants.morango_sync import ScopeDefinitions
-from kolibri.core.auth.management.utils import _interactive_facility_selection
+from kolibri.core.auth.management.utils import _interactive_server_facility_selection
 from kolibri.core.auth.models import FacilityUser
 from kolibri.core.device.models import DevicePermissions
 from kolibri.core.device.utils import device_provisioned
@@ -40,12 +40,7 @@ class Command(AsyncCommand):
         facility_resp = client.get(facility_url)
         facilities = facility_resp.json()
         if len(facilities) > 1 and not dataset_id:
-            facility = _interactive_facility_selection(
-                "Please choose a facility to sync with:\n",
-                facilities,
-                [f["name"] for f in facilities],
-            )
-            dataset_id = facility["dataset"]
+            dataset_id = _interactive_server_facility_selection(facilities)["dataset"]
         elif not dataset_id:
             dataset_id = facilities[0]["dataset"]
         return dataset_id

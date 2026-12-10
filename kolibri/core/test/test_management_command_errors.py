@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import shutil
 import sqlite3
 import tempfile
 import uuid
@@ -23,7 +24,14 @@ UNKNOWN_ID = "6199dde695db4ee4ab392222d5af1e5c"
 MALFORMED_MANIFESTS = [[], "x", {"channels": 5}, {"channels": ["x"]}]
 
 
-class UnknownIdTestCase(TestCase):
+class TempDirMixin:
+    def make_temp_dir(self):
+        path = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, path, ignore_errors=True)
+        return path
+
+
+class UnknownIdTestCase(TempDirMixin, TestCase):
     def test_exportlogs_unknown_facility(self):
         with self.assertRaisesRegex(CommandError, UNKNOWN_ID):
             call_command(
@@ -38,11 +46,11 @@ class UnknownIdTestCase(TestCase):
 
     def test_exportchannel_unknown_channel(self):
         with self.assertRaisesRegex(CommandError, UNKNOWN_ID):
-            call_command("exportchannel", UNKNOWN_ID, tempfile.mkdtemp())
+            call_command("exportchannel", UNKNOWN_ID, self.make_temp_dir())
 
     def test_exportcontent_unknown_channel(self):
         with self.assertRaisesRegex(CommandError, UNKNOWN_ID):
-            call_command("exportcontent", UNKNOWN_ID, tempfile.mkdtemp())
+            call_command("exportcontent", UNKNOWN_ID, self.make_temp_dir())
 
     def test_deletechannel_unknown_channel(self):
         with self.assertRaisesRegex(CommandError, UNKNOWN_ID):
@@ -96,9 +104,9 @@ class BadArgumentTestCase(TestCase):
                 FullFacilitySyncCommand().get_dataset_id("http://localhost", None)
 
 
-class ManifestFileTestCase(TestCase):
+class ManifestFileTestCase(TempDirMixin, TestCase):
     def _destination_with_manifest(self, data):
-        destination = tempfile.mkdtemp()
+        destination = self.make_temp_dir()
         os.makedirs(os.path.join(destination, "content"))
         manifest_path = os.path.join(destination, "content", "manifest.json")
         with open(manifest_path, "w") as f:

@@ -23,20 +23,22 @@ def is_valid_uuid(uuid_to_test, version=None):
 
 def uuid_arg(value):
     """
-    argparse type for an id argument: returns the value when it is a valid
-    hex UUID, else raises ArgumentTypeError so the command exits with a
-    usage error before it runs.
+    argparse type for an id argument. Returns the id as 32 lowercase
+    hexadecimal characters, accepting the dashed and uppercase spellings
+    that model lookups accept. Any other value raises ArgumentTypeError, so
+    the command exits with a usage error before it runs.
     """
-    if not is_valid_uuid(value):
+    normalized = value.replace("-", "").lower()
+    if not is_valid_uuid(normalized):
         raise argparse.ArgumentTypeError(
             f"'{value}' is not a valid id (expected 32 hexadecimal characters)"
         )
-    return value
+    return normalized
 
 
 def uuid_list_arg(value):
     """
     argparse type for a comma separated list of ids, each checked by uuid_arg.
-    An empty string gives an empty list.
+    An empty item, and so an empty string, is not a valid id.
     """
-    return [uuid_arg(item) for item in value.split(",")] if value else []
+    return [uuid_arg(item) for item in value.split(",")]

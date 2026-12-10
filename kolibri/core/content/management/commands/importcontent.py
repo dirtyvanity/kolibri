@@ -302,48 +302,7 @@ class Command(BaseCommand):
             ) from e
 
         try:
-            if options["command"] == "network":
-                manager = self.download_content(
-                    options["channel_id"],
-                    manifest_file=options["manifest"],
-                    node_ids=options["node_ids"],
-                    exclude_node_ids=options["exclude_node_ids"],
-                    baseurl=options["baseurl"],
-                    peer_id=options["peer_id"],
-                    renderable_only=options["renderable_only"],
-                    all_thumbnails=options["all_thumbnails"],
-                    import_updates=options["import_updates"],
-                    fail_on_error=options["fail_on_error"],
-                    timeout=options["timeout"],
-                    content_dir=options["content_dir"],
-                )
-            elif options["command"] == "disk":
-                if not options["directory"] and not options["manifest"]:
-                    raise CommandError(
-                        "Either a directory or a manifest file must be provided."
-                    )
-
-                manager = self.copy_content(
-                    options["channel_id"],
-                    options["directory"],
-                    manifest_file=options["manifest"],
-                    detect_manifest=options["detect_manifest"],
-                    drive_id=options["drive_id"],
-                    node_ids=options["node_ids"],
-                    exclude_node_ids=options["exclude_node_ids"],
-                    renderable_only=options["renderable_only"],
-                    all_thumbnails=options["all_thumbnails"],
-                    import_updates=options["import_updates"],
-                    fail_on_error=options["fail_on_error"],
-                    content_dir=options["content_dir"],
-                )
-            else:
-                self._parser.print_help()
-                raise CommandError(
-                    "Please give a valid subcommand. You gave: {}".format(
-                        options["command"]
-                    )
-                )
+            manager = self.get_manager(options)
         except ContentManifestParseError as e:
             manifest = options["manifest"]
             manifest_name = getattr(manifest, "name", manifest) or os.path.join(
@@ -355,3 +314,44 @@ class Command(BaseCommand):
             manager.run()
         except Exception as e:
             raise CommandError(e) from e
+
+    def get_manager(self, options):
+        if options["command"] == "network":
+            return self.download_content(
+                options["channel_id"],
+                manifest_file=options["manifest"],
+                node_ids=options["node_ids"],
+                exclude_node_ids=options["exclude_node_ids"],
+                baseurl=options["baseurl"],
+                peer_id=options["peer_id"],
+                renderable_only=options["renderable_only"],
+                all_thumbnails=options["all_thumbnails"],
+                import_updates=options["import_updates"],
+                fail_on_error=options["fail_on_error"],
+                timeout=options["timeout"],
+                content_dir=options["content_dir"],
+            )
+        if options["command"] == "disk":
+            if not options["directory"] and not options["manifest"]:
+                raise CommandError(
+                    "Either a directory or a manifest file must be provided."
+                )
+
+            return self.copy_content(
+                options["channel_id"],
+                options["directory"],
+                manifest_file=options["manifest"],
+                detect_manifest=options["detect_manifest"],
+                drive_id=options["drive_id"],
+                node_ids=options["node_ids"],
+                exclude_node_ids=options["exclude_node_ids"],
+                renderable_only=options["renderable_only"],
+                all_thumbnails=options["all_thumbnails"],
+                import_updates=options["import_updates"],
+                fail_on_error=options["fail_on_error"],
+                content_dir=options["content_dir"],
+            )
+        self._parser.print_help()
+        raise CommandError(
+            "Please give a valid subcommand. You gave: {}".format(options["command"])
+        )

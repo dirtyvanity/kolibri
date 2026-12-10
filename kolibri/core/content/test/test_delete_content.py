@@ -5,6 +5,7 @@ from typing import ClassVar
 from unittest.mock import patch
 
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase
 from le_utils.constants import content_kinds
 from le_utils.constants import file_formats
@@ -135,6 +136,24 @@ class DeleteContentTestCase(TestCase):
         LocalFile.objects.all().update(available=True)
         ContentNode.objects.all().update(available=True)
         call_command("deletecontent", test_channel_id, node_ids=self._get_node_ids())
+        self.assertEqual(ContentNode.objects.all().count(), 0)
+
+    def test_empty_node_ids_deletes_nothing(self):
+        ContentNode.objects.all().update(available=True)
+        count = ContentNode.objects.count()
+        with self.assertRaisesRegex(CommandError, "not a valid id"):
+            call_command("deletecontent", test_channel_id, "--node_ids", "")
+        self.assertEqual(ContentNode.objects.count(), count)
+
+    def test_dashed_uppercase_ids_on_command_line(self):
+        LocalFile.objects.all().update(available=True)
+        ContentNode.objects.all().update(available=True)
+        call_command(
+            "deletecontent",
+            str(uuid.UUID(test_channel_id)).upper(),
+            "--node_ids",
+            ",".join(str(uuid.UUID(i)).upper() for i in self._get_node_ids()),
+        )
         self.assertEqual(ContentNode.objects.all().count(), 0)
 
     def test_include_all_nodes_other_channel_node_still_available(self):

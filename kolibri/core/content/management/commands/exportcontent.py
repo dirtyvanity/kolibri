@@ -33,7 +33,7 @@ class Command(AsyncCommand):
             "--node_ids",
             "-n",
             # Split the comma separated string we get, into a list of strings
-            type=uuid_list_arg,
+            type=lambda x: uuid_list_arg(x) if x else [],
             default=None,
             required=False,
             dest="node_ids",
@@ -50,7 +50,7 @@ class Command(AsyncCommand):
         """
         parser.add_argument(
             "--exclude_node_ids",
-            type=uuid_list_arg,
+            type=lambda x: uuid_list_arg(x) if x else [],
             default=None,
             required=False,
             dest="exclude_node_ids",
